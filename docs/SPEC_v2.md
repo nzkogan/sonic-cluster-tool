@@ -27,9 +27,19 @@ A browser-based, single-file HTML/JS application that classifies ~9,000 Spotify 
 - Progress bar rendered during fetch — retro Windows 95 aesthetic (beveled gray border, chunky fill bar, percentage text)
 
 ### Audio Features
-- Fetched per-track in a separate pass after song list is loaded
+
+> **DATA SOURCE CHANGE (Sept 2026):** Spotify's `GET /audio-features` returns 403 for this app (deprecated 2024-11-27 for apps without a prior quota extension). Replacement source is **ReccoBeats** (`api.reccobeats.com`, free, no auth, accepts Spotify track IDs, ~40 IDs per request). Not yet implemented — see `SPEC_build.md` → Data Source Blocker.
+
+- Fetched in a separate pass after song list is loaded
 - Same Windows 95 progress bar used for consistency
 - 7 features collected per track: `energy`, `valence`, `acousticness`, `instrumentalness`, `speechiness`, `danceability`, `loudness`
+
+**ReccoBeats migration notes:**
+- Same 7 fields are returned under the same names; no mapping layer needed
+- Coverage is not universal. Tracks with no ReccoBeats entry must be stored with a `features_missing: true` flag and excluded from the fit, the scatter plot, and cluster statistics. Surface the count in the UI ("X songs have no feature data") rather than failing silently.
+- Values come from ReccoBeats's own model, not Spotify's, so they are not comparable to previously cached Spotify values. Migration requires a full Recycle, not a delta.
+- Batch size ~40 per request (verify against current docs before implementing); ~225 requests for 9,000 songs
+- Apply the same 429 / exponential backoff handling as the Spotify fetch
 
 ### Metadata Stored Per Track (IndexedDB)
 - Spotify Track ID (primary key)
@@ -204,6 +214,7 @@ Each view has its own hash route. Single page app with client-side routing.
 
 ## Known Constraints / Decisions
 
+- Spotify audio-features and audio-analysis endpoints are unavailable to this app (deprecated Nov 2024). Audio features come from ReccoBeats; section-level analysis has no current source. Spotify remains the source for auth, Liked Songs, and playlist push only.
 - No backend, no database — Spotify is the persistence layer for playlists; IndexedDB handles all app state
 - Scaler must be cached to ensure new songs are transformed consistently with the original fit
 - Outlier exclusion from statistics is at top 1% (not 15%) — the 15% threshold is for visual flagging only
@@ -212,4 +223,4 @@ Each view has its own hash route. Single page app with client-side routing.
 
 ---
 
-*Last updated: May 2026 — v2 feature complete, section analysis and drag-and-drop UI next*
+*Last updated: Sept 2026 — audio-features source switched to ReccoBeats (pending implementation); section analysis parked; drag-and-drop UI next*

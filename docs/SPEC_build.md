@@ -1,5 +1,29 @@
 # Sonic Cluster Tool — Spec to Build
 
+> **STATUS (Sept 2026): Feature 1 is BLOCKED. Feature 2 is buildable. See "Data Source Blocker" below.**
+
+## Data Source Blocker
+
+Spotify deprecated `GET /audio-features` and `GET /audio-analysis` on 2024-11-27 for all apps without a pre-existing quota extension. This app is in the cut-off group — both endpoints return 403. Confirmed Sept 2026: PKCE login and Liked Songs fetch still work; the audio features pass returns nothing.
+
+**Consequences:**
+
+- **v2 clustering** depends on `/audio-features` and cannot refresh until the data source is swapped. Fix: replace with ReccoBeats (see `SPEC_v2.md` → Audio Features). This is a prerequisite for everything below.
+- **Feature 1 (Section-Level Audio Analysis)** depends entirely on `/audio-analysis`. There is no free drop-in replacement — section/bar/beat structure requires processing actual audio, and Spotify also removed preview clips for new apps in the same purge. **Feature 1 is parked** until an audio source exists. Spec is retained below as written so it can be revived without re-deriving it.
+- **Feature 2 (Drag and Drop UI)** does not depend on audio analysis. Per the existing fallback rule, the view renders list mode and hides the polygon toggle when analysis is absent. **Feature 2 is buildable now.**
+
+**Revised build order** (supersedes the list at the bottom of this document):
+
+1. Swap audio-features source to ReccoBeats; full Recycle to repopulate (v2 fix, not a new feature)
+2. Drag and drop view layout + bucket rendering (list mode)
+3. Selection model (single + CTRL+Click)
+4. Drag behavior + signal model + IndexedDB write
+5. Undo (CTRL+Z, session-only)
+6. 'Look at the Light' wipe + animation
+7. *— parked —* Feature 1 items (audio analysis fetch, complexity scoring, polygons, Pong, toggles) pending an audio source
+
+---
+
 ## Overview
 
 This document specifies two features to be built on top of the v2 foundation:
@@ -12,6 +36,8 @@ These features share architectural dependencies: both write to IndexedDB, both i
 ---
 
 ## Feature 1: Section-Level Audio Analysis
+
+> **PARKED — blocked on data source. See Data Source Blocker above. Spec retained as written.**
 
 ### Goal
 
@@ -277,6 +303,8 @@ To prevent bugs when new songs are transformed using a cached scaler, the follow
 
 ## Build Order Recommendation
 
+> **Superseded by "Revised build order" at the top of this document. Original order kept for reference.**
+
 1. Audio analysis fetch + storage (holding period UX + Pong)
 2. Complexity scoring algorithm (regression slope + chaos score)
 3. Polygon node overlay on scatter plot
@@ -291,4 +319,4 @@ To prevent bugs when new songs are transformed using a cached scaler, the follow
 
 ---
 
-*Last updated: May 2026 — pre-build, Feature 1 and Feature 2 fully specced*
+*Last updated: Sept 2026 — Feature 1 parked (Spotify audio-analysis deprecation), Feature 2 buildable, build order revised*
